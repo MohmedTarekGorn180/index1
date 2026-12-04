@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الوصل — اسم الفاعل</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* ===== نظام الألوان الهادئ الجديد ===== */
+  :root{
+    /* ألوان أساسية هادئة */
+    --primary: #0d9488;       /* أزرق مخضر (Teal) */
+    --primary-hover: #0f766e;
+    --secondary: #64748b;     /* رمادي مزرق (Slate) */
+    --accent: #f59e0b;        /* كهرماني هادئ */
+    
+    /* خلفيات */
+    --bg-body: #f1f5f9;
+    --bg-card: #ffffff;
+    
+    /* نصوص */
+    --text-main: #1e293b;     /* كحلي غامق */
+    --text-muted: #64748b;    /* رمادي متوسط */
+    
+    /* حدود */
+    --border-color: #cbd5e1;
+    --border-light: #e2e8f0;
+
+    /* ألوان الحالات */
+    --success: #10b981;
+    --error: #ef4444;
+    --success-bg: #f0fdf4;
+    --error-bg: #fef2f2;
+
+    --radius-sm:10px; --radius-md:14px; --radius-lg:18px;
+    --radius-xl:24px; --radius-2xl:30px;
+
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.05), 0 4px 6px -2px rgba(0,0,0,0.025);
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; font-family:'Tajawal',sans-serif; }
+  html, body{ -webkit-font-smoothing:antialiased; }
+
+  body{
+    min-height:100vh;
+    padding:24px 14px 60px;
+    color:var(--text-main);
+    background: var(--bg-body);
+    display:flex; justify-content:center; align-items:flex-start;
+    position:relative;
+    overflow-x:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  /* ===== عناصر خلفية عائمة (هادئة) ===== */
+  .bg-decor{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    overflow:hidden;
+  }
+
+  .bg-decor span{
+    position:absolute;
+    font-size:28px;
+    opacity:.05; /* خفيفة جداً */
+    animation:drift 18s ease-in-out infinite;
+    filter:grayscale(1); /* إزالة الألوان */
+  }
+
+  @keyframes drift{
+    0%,100%{ transform:translate(0,0) rotate(0deg); opacity:.05; }
+    25%{ transform:translate(30px,-40px) rotate(12deg); opacity:.08; }
+    50%{ transform:translate(-20px,20px) rotate(-8deg); opacity:.06; }
+    75%{ transform:translate(40px,30px) rotate(6deg); opacity:.07; }
+  }
+
+  .bg-decor span:nth-child(1){ top:8%; left:5%; animation-delay:0s; font-size:32px; }
+  .bg-decor span:nth-child(2){ top:22%; right:8%; animation-delay:-3s; font-size:36px; }
+  .bg-decor span:nth-child(3){ top:65%; left:10%; animation-delay:-6s; font-size:30px; }
+  .bg-decor span:nth-child(4){ top:80%; right:12%; animation-delay:-9s; font-size:34px; }
+  .bg-decor span:nth-child(5){ top:42%; left:85%; animation-delay:-4s; font-size:26px; }
+  .bg-decor span:nth-child(6){ top:55%; left:88%; animation-delay:-12s; font-size:24px; }
+  .bg-decor span:nth-child(7){ top:35%; left:2%; animation-delay:-8s; font-size:22px; }
+  .bg-decor span:nth-child(8){ top:88%; left:50%; animation-delay:-15s; font-size:26px; }
+
+  .blob{
+    position:fixed;
+    border-radius:50%;
+    filter:blur(100px);
+    pointer-events:none;
+    z-index:0;
+    opacity:.2; /* شفافية عالية جداً */
+    animation:blobFloat 14s ease-in-out infinite;
+  }
+  .blob.b1{ width:340px; height:340px; background:#cbd5e1; top:-120px; right:-100px; }
+  .blob.b2{ width:280px; height:280px; background:#e2e8f0; bottom:-100px; left:-80px; animation-delay:-7s; }
+
+  @keyframes blobFloat{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    50%{ transform:translate(20px,-20px) scale(1.05); }
+  }
+
+  /* ===== الحاوية الرئيسية ===== */
+  .game-container{
+    position:relative;
+    z-index:2;
+    width:100%;
+    max-width:820px;
+    background:var(--bg-card);
+    border-radius:var(--radius-2xl);
+    padding:26px 24px 22px;
+    box-shadow:
+      0 0 0 1px rgba(0,0,0,0.03),
+      var(--shadow-lg);
+    overflow:hidden;
+    border: 1px solid var(--border-light);
+  }
+
+  /* شريط علوي هادئ بدل القوس قزح */
+  .game-container::before{
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0;
+    height:5px;
+    background:var(--border-color);
+    border-radius:var(--radius-2xl) var(--radius-2xl) 0 0;
+  }
+
+  /* ===== الهيدر ===== */
+  .hero{
+    text-align:center;
+    padding:4px 0 2px;
+    position:relative;
+  }
+
+  .hero-badge{
+    position:relative;
+    display:inline-grid;
+    place-items:center;
+    width:70px; height:70px;
+    border-radius:22px;
+    background:var(--bg-body);
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-sm);
+    margin-bottom:10px;
+  }
+
+  /* إلغاء الدوران الملون */
+  .hero-badge::before{ display: none; }
+
+  .hero-emoji{
+    font-size:38px;
+    line-height:1;
+    animation:floaty 3s ease-in-out infinite;
+  }
+
+  @keyframes floaty{
+    0%,100%{ transform:translateY(0) rotate(-3deg); }
+    50%{ transform:translateY(-7px) rotate(3deg); }
+  }
+
+  .hero-eyebrow{
+    display:inline-block;
+    padding:4px 13px;
+    border-radius:99px;
+    background:var(--bg-body);
+    border:1px solid var(--border-light);
+    color:var(--text-muted);
+    font-weight:800;
+    font-size:11.5px;
+    letter-spacing:.3px;
+    margin-bottom:8px;
+  }
+
+  /* عنوان هادئ بدون تدرج لوني */
+  h1{
+    font-size:clamp(22px, 4vw, 30px);
+    font-weight:900;
+    line-height:1.3;
+    letter-spacing:-.5px;
+    color:var(--text-main);
+  }
+
+  .hero-subtitle{
+    font-size:clamp(12px, 2.3vw, 14.5px);
+    font-weight:700;
+    color:var(--text-muted);
+    margin-top:5px;
+  }
+
+  .hero-subtitle b{
+    color:var(--primary);
+    background:var(--bg-body);
+    padding:1px 7px;
+    border-radius:7px;
+    display:inline-block;
+    font-weight: 800;
+  }
+
+  /* ===== صندوق التعليمات ===== */
+  .instructions-panel{
+    margin:16px 0 14px;
+    background:var(--bg-body);
+    border:1px solid var(--border-light);
+    border-radius:var(--radius-lg);
+    padding:14px 16px;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .instructions-title{
+    font-size:13px;
+    font-weight:900;
+    color:var(--text-main);
+    margin-bottom:10px;
+    display:flex;
+    align-items:center;
+    gap:7px;
+  }
+
+  .instructions-title::before{
+    content:'📖';
+    font-size:16px;
+  }
+
+  .steps{
+    display:grid;
+    grid-template-columns:repeat(4, minmax(0,1fr));
+    gap:10px;
+  }
+
+  .step{
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    padding:8px 10px;
+    background:#fff;
+    border-radius:var(--radius-md);
+    border:1px solid var(--border-light);
+    transition:all .2s;
+  }
+
+  .step:hover{
+    border-color: var(--border-color);
+    box-shadow:var(--shadow-sm);
+  }
+
+  .step-icon{
+    flex-shrink:0;
+    width:30px; height:30px;
+    border-radius:9px;
+    display:grid; place-items:center;
+    font-size:16px;
+    background: var(--bg-body);
+  }
+
+  .step-text{
+    font-size:11.5px;
+    font-weight:800;
+    color:var(--text-muted);
+    line-height:1.35;
+    padding-top:2px;
+  }
+
+  .step-num{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:16px; height:16px;
+    border-radius:50%;
+    background:var(--secondary);
+    color:#fff;
+    font-size:10px;
+    font-weight:900;
+    margin-left:3px;
+    vertical-align:middle;
+  }
+
+  /* ===== شريط الأزرار المساعدة ===== */
+  .toolbar{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    flex-wrap:wrap;
+    margin:6px 0 14px;
+  }
+
+  .tool-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 15px;
+    border-radius:99px;
+    background:#fff;
+    border:1px solid var(--border-color);
+    color:var(--text-main);
+    font-family:inherit;
+    font-size:13px;
+    font-weight:900;
+    cursor:pointer;
+    transition:all .22s;
+    box-shadow:var(--shadow-sm);
+  }
+
+  .tool-btn:hover{
+    border-color:var(--secondary);
+    background:var(--bg-body);
+  }
+
+  /* أزرار التلميح والمساعدة بألوان مميزة ولكن هادئة */
+  .tool-btn.hint{
+    background:#fffbeb;
+    border-color:#fde68a;
+    color:#b45309;
+  }
+  .tool-btn.hint:hover{ background:#fef3c7; }
+
+  .tool-btn.help{
+    background:#f0fdf4;
+    border-color:#bbf7d0;
+    color:#166534;
+  }
+  .tool-btn.help:hover{ background:#dcfce7; }
+
+  .tool-btn.off{
+    background:var(--bg-body);
+    border-color:var(--border-light);
+    color:var(--text-muted);
+  }
+
+  /* ===== شريط الإحصائيات ===== */
+  .hud{
+    display:grid;
+    grid-template-columns:repeat(4, minmax(0,1fr));
+    gap:9px;
+    margin-bottom:12px;
+  }
+
+  .stat{
+    background:#fff;
+    border:1px solid var(--border-light);
+    border-radius:var(--radius-md);
+    padding:9px 11px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    box-shadow:var(--shadow-sm);
+  }
+
+  .stat-icon{
+    width:32px; height:32px;
+    flex-shrink:0;
+    border-radius:10px;
+    display:grid; place-items:center;
+    font-size:16px;
+    background: var(--bg-body); /* لون موحد هادئ */
+  }
+
+  .stat-body{ display:flex; flex-direction:column; min-width:0; }
+  .stat-label{ font-size:10px; font-weight:800; color:var(--text-muted); }
+  .stat-value{ font-size:16px; font-weight:900; color:var(--text-main); line-height:1.1; }
+
+  /* ===== شريط التقدم ===== */
+  .progress-wrap{
+    position:relative;
+    height:10px;
+    background:var(--border-light);
+    border-radius:99px;
+    overflow:hidden;
+    margin-bottom:16px;
+  }
+
+  .progress-bar{
+    position:relative;
+    height:100%;
+    width:0%;
+    border-radius:99px;
+    background:var(--primary); /* لون موحد */
+    transition:width .65s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ===== لوحة اللعبة ===== */
+  .board{
+    display:grid;
+    grid-template-columns:1.35fr .95fr;
+    gap:16px;
+    align-items:start;
+  }
+
+  .col{ min-width:0; }
+
+  .col-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:9px;
+    padding-bottom:7px;
+    border-bottom:1px dashed var(--border-color);
+  }
+
+  .col-title{
+    font-size:13px;
+    font-weight:900;
+    color:var(--text-main);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .col-title::before{
+    content:'';
+    width:3.5px; height:14px;
+    border-radius:99px;
+    background:var(--secondary);
+  }
+
+  /* ===== بطاقة الجملة ===== */
+  .sentences-col{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .sentence-card{
+    position:relative;
+    background:#fff;
+    border:1px solid var(--border-light);
+    border-radius:var(--radius-lg);
+    padding:10px 12px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    min-height:78px;
+    box-shadow:var(--shadow-sm);
+    transition:all .28s cubic-bezier(.4,0,.2,1);
+  }
+
+  .sentence-card:hover{
+    border-color:var(--border-color);
+    box-shadow:var(--shadow-md);
+  }
+
+  .sentence-card.matched{
+    border-color:#99f6e4;
+    background:#f0fdfa;
+  }
+
+  /* علامة الصح */
+  .sentence-card.matched::after{
+    content:'✓';
+    position:absolute;
+    top:-8px; left:-8px;
+    width:26px; height:26px;
+    border-radius:50%;
+    background:var(--primary);
+    color:#fff;
+    font-size:14px;
+    font-weight:900;
+    display:grid; place-items:center;
+    box-shadow: 0 0 0 3px #fff;
+    animation:badgePop .45s cubic-bezier(.2,.9,.3,1.6);
+    z-index:3;
+  }
+
+  @keyframes badgePop{
+    0%{ transform:scale(0) rotate(-90deg); }
+    70%{ transform:scale(1.25) rotate(10deg); }
+    100%{ transform:scale(1) rotate(0); }
+  }
+
+  .sentence-card.wrong{
+    border-color:#fca5a5 !important;
+    background:var(--error-bg) !important;
+    animation:shake .45s cubic-bezier(.36,.07,.19,.97);
+  }
+
+  .sentence-card.hinted{
+    animation:hintPulse 1s ease-in-out 3;
+    border-color:var(--accent) !important;
+  }
+
+  @keyframes hintPulse{
+    0%,100%{ box-shadow:0 0 0 0 rgba(245, 158, 11, 0.2); }
+    50%{ box-shadow:0 0 0 10px rgba(245, 158, 11, 0); }
+  }
+
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    15%{ transform:translateX(-10px); }
+    35%{ transform:translateX(10px); }
+    55%{ transform:translateX(-7px); }
+    75%{ transform:translateX(7px); }
+  }
+
+  /* صورة السؤال */
+  .thumb{
+    position:relative;
+    width:62px; height:62px;
+    flex-shrink:0;
+    border-radius:16px;
+    background:var(--bg-body);
+    border: 1px solid var(--border-light);
+    display:grid; place-items:center;
+    font-size:34px;
+    line-height:1;
+    overflow:hidden;
+  }
+
+  .sentence-text{
+    font-weight:800;
+    font-size:clamp(14px, 2.3vw, 17px);
+    line-height:1.7;
+    color:var(--text-main);
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+
+  /* ===== الفراغ (Dropzone) ===== */
+  .dropzone{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-width:118px;
+    min-height:42px;
+    padding:3px 14px;
+    border:2px dashed var(--border-color);
+    border-radius:12px;
+    background:var(--bg-body);
+    color:var(--text-muted);
+    font-weight:900;
+    font-size:clamp(13px, 2.3vw, 16px);
+    cursor:pointer;
+    transition:all .22s;
+    user-select:none;
+    outline:none;
+    position:relative;
+  }
+
+  .dropzone:hover,
+  .dropzone:focus-visible{
+    border-color:var(--primary);
+    color:var(--primary);
+  }
+
+  .dropzone.drag-over{
+    border-style:solid;
+    border-color:var(--primary);
+    background:#f0fdfa;
+    color:var(--primary-hover);
+    transform:scale(1.05);
+  }
+
+  .dropzone.filled{
+    border-style:solid;
+    border-color:var(--primary);
+    background:#f0fdfa;
+    color:var(--text-main);
+    cursor:default;
+    animation:fillPop .4s cubic-bezier(.2,.9,.3,1.5);
+  }
+
+  @keyframes fillPop{
+    0%{ transform:scale(.85); }
+    60%{ transform:scale(1.06); }
+    100%{ transform:scale(1); }
+  }
+
+  .dropzone .chip-emoji{
+    width:28px;
+    height:28px;
+    font-size:18px;
+    border-radius:8px;
+    background: transparent;
+  }
+
+  /* ===== بنك الإجابات ===== */
+  .answers-col{
+    background:var(--bg-body);
+    border:1px solid var(--border-light);
+    border-radius:var(--radius-xl);
+    padding:12px;
+    position:relative;
+  }
+
+  .toggle-visual{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    border:1px solid var(--border-color);
+    background:#fff;
+    color:var(--text-muted);
+    border-radius:99px;
+    padding:4px 10px;
+    font-family:inherit;
+    font-size:11px;
+    font-weight:900;
+    cursor:pointer;
+    transition:all .2s;
+    white-space:nowrap;
+  }
+
+  .toggle-visual:hover{
+    background:var(--bg-body);
+    color:var(--text-main);
+  }
+
+  .toggle-visual.off{
+    background:var(--border-light);
+    color:var(--text-muted);
+    border-color:var(--border-light);
+  }
+
+  .answer-bank{
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
+    min-height:120px;
+    align-content:flex-start;
+    padding-top:2px;
+  }
+
+  /* ===== شريحة الإجابة ===== */
+  .answer-chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:6px 14px 6px 7px;
+    border-radius:14px;
+    background:#fff;
+    border:1px solid var(--border-color);
+    color:var(--text-main);
+    font-size:clamp(14px, 2.3vw, 17px);
+    font-weight:900;
+    font-family:inherit;
+    cursor:grab;
+    box-shadow:var(--shadow-sm);
+    transition:all .22s;
+    user-select:none;
+    touch-action:manipulation;
+    position:relative;
+  }
+
+  .answer-chip:hover{
+    border-color:var(--primary);
+    transform:translateY(-2px);
+    box-shadow:var(--shadow-md);
+  }
+
+  .answer-chip:active{ cursor:grabbing; transform:translateY(0) scale(.98); }
+
+  .chip-emoji{
+    width:38px; height:38px;
+    flex-shrink:0;
+    display:grid; place-items:center;
+    border-radius:10px;
+    background:var(--bg-body);
+    border: 1px solid var(--border-light);
+    font-size:22px;
+    line-height:1;
+    transition:width .25s, opacity .25s, font-size .25s;
+  }
+
+  .answer-bank.hide-emoji .chip-emoji{
+    width:0; opacity:0; overflow:hidden; font-size:0; background:none; box-shadow:none; border:none;
+  }
+  .answer-bank.hide-emoji .answer-chip{
+    padding:9px 16px;
+  }
+
+  .answer-chip.selected{
+    border-color:var(--primary);
+    background:#f0fdfa;
+    box-shadow:0 0 0 2px rgba(13, 148, 136, 0.2);
+  }
+
+  .answer-chip.hinted{
+    animation:hintChipPulse 1s ease-in-out 3;
+    border-color:var(--accent) !important;
+  }
+
+  @keyframes hintChipPulse{
+    0%,100%{ transform:scale(1); }
+    50%{ transform:scale(1.05); }
+  }
+
+  .answer-chip.dragging{ opacity:.4; }
+
+  .answer-chip.used{
+    opacity:.15;
+    pointer-events:none;
+    filter:grayscale(1);
+  }
+
+  .answer-chip.wrong{
+    border-color:var(--error) !important;
+    background:var(--error-bg) !important;
+    animation:shake .45s cubic-bezier(.36,.07,.19,.97);
+  }
+
+  /* ===== زر الإعادة ===== */
+  .btn-reset{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    margin:18px auto 0;
+    background:#fff;
+    color:var(--text-main);
+    border:1px solid var(--border-color);
+    border-radius:12px;
+    padding:10px 22px;
+    font-size:14px;
+    font-weight:800;
+    font-family:inherit;
+    cursor:pointer;
+    transition:all .22s;
+  }
+
+  .btn-reset:hover{
+    background:var(--bg-body);
+    border-color:var(--text-muted);
+  }
+
+  /* ===== التعزيز الضخم ===== */
+  .big-praise{
+    position:fixed; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    pointer-events:none;
+    z-index:150;
+    padding:20px;
+    text-align:center;
+  }
+
+  .big-praise span{
+    font-size:clamp(38px, 10vw, 84px);
+    font-weight:900;
+    color:var(--primary);
+    text-shadow: 0 4px 12px rgba(255,255,255,0.8);
+    animation:praisePop 1.2s cubic-bezier(.2,.9,.3,1.4) forwards;
+    display:inline-block;
+    white-space:nowrap;
+    padding:0 20px;
+  }
+
+  @keyframes praisePop{
+    0%{ transform:scale(.15) rotate(-15deg); opacity:0; }
+    30%{ transform:scale(1.15) rotate(6deg); opacity:1; }
+    55%{ transform:scale(.95) rotate(-3deg); opacity:1; }
+    75%{ transform:scale(1.06) rotate(0deg); opacity:1; }
+    100%{ transform:scale(1.2); opacity:0; }
+  }
+
+  /* ===== جزيئات ===== */
+  .particle{
+    position:fixed;
+    pointer-events:none;
+    z-index:160;
+    animation:burst 1s cubic-bezier(.2,.9,.3,1) forwards;
+    will-change:transform,opacity;
+  }
+
+  @keyframes burst{
+    0%{ transform:translate(-50%,-50%) scale(.3) rotate(0deg); opacity:1; }
+    100%{
+      transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1) rotate(180deg);
+      opacity:0;
+    }
+  }
+
+  .confetti{
+    position:fixed; top:-28px;
+    width:10px; height:14px;
+    border-radius:2px;
+    z-index:190;
+    pointer-events:none;
+    animation:fall linear forwards;
+  }
+
+  @keyframes fall{
+    0%{ transform:translateY(0) rotate(0deg); opacity:1; }
+    100%{ transform:translateY(110vh) rotate(900deg); opacity:.7; }
+  }
+
+  /* ===== المودالات ===== */
+  .modal-backdrop{
+    position:fixed; inset:0;
+    background:rgba(15, 23, 42, 0.4);
+    backdrop-filter:blur(4px);
+    -webkit-backdrop-filter:blur(4px);
+    display:none;
+    align-items:center; justify-content:center;
+    padding:20px;
+    z-index:250;
+  }
+
+  .modal-backdrop.show{ display:flex; animation:fadeIn .3s ease; }
+
+  @keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
+
+  .modal-card{
+    background:#ffffff;
+    border-radius:24px;
+    padding:32px 26px 26px;
+    max-width:440px; width:100%;
+    text-align:center;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+    animation:cardIn .5s cubic-bezier(.2,.9,.3,1.4);
+    position:relative;
+    max-height:90vh;
+    overflow-y:auto;
+  }
+
+  @keyframes cardIn{
+    0%{ transform:scale(.7) translateY(40px); opacity:0; }
+    100%{ transform:scale(1) translateY(0); opacity:1; }
+  }
+
+  .modal-card .trophy{
+    font-size:70px;
+    display:inline-block;
+    line-height:1;
+    animation:floaty 2.4s ease-in-out infinite;
+  }
+
+  .modal-card h2{
+    font-size:26px;
+    font-weight:900;
+    color:var(--text-main);
+    margin-top:8px;
+  }
+
+  .stars{
+    display:flex; justify-content:center; gap:6px;
+    margin:14px 0 10px;
+    font-size:50px;
+    line-height:1;
+  }
+
+  .stars span{
+    filter:grayscale(1) opacity(.2);
+    transform:scale(.55);
+    transition:none;
+  }
+
+  .stars span.on{
+    filter:drop-shadow(0 4px 8px rgba(245, 158, 11, 0.3));
+    animation:starPop .55s cubic-bezier(.2,.9,.3,1.7) forwards;
+  }
+
+  @keyframes starPop{
+    0%{ transform:scale(.3) rotate(-45deg); }
+    60%{ transform:scale(1.45) rotate(15deg); }
+    100%{ transform:scale(1) rotate(0); }
+  }
+
+  .celebrate-msg{
+    font-size:15px;
+    font-weight:700;
+    color:var(--text-muted);
+    line-height:1.7;
+    margin-top:6px;
+    padding:0 6px;
+  }
+
+  .final-stats{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    flex-wrap:wrap;
+    margin-top:14px;
+  }
+
+  .final-stat{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 16px;
+    border-radius:99px;
+    background:var(--bg-body);
+    border:1px solid var(--border-light);
+    font-weight:900;
+    font-size:14px;
+    color:var(--text-main);
+  }
+
+  .btn-primary{
+    display:block;
+    width:100%;
+    margin-top:18px;
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    border-radius:12px;
+    padding:15px;
+    font-size:17px;
+    font-weight:900;
+    font-family:inherit;
+    cursor:pointer;
+    box-shadow: 0 4px 6px -1px rgba(13, 148, 136, 0.2);
+    transition:all .22s;
+  }
+
+  .btn-primary:hover{
+    background:var(--primary-hover);
+    transform:translateY(-2px);
+    box-shadow: 0 6px 8px -1px rgba(13, 148, 136, 0.3);
+  }
+
+  .btn-primary:active{ transform:translateY(0); }
+
+  /* ===== محتوى تعليمات "كيف ألعب" ===== */
+  .help-steps{
+    text-align:right;
+    margin-top:14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .help-step{
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+    padding:12px 14px;
+    background:var(--bg-body);
+    border-radius:14px;
+    border:1px solid var(--border-light);
+  }
+
+  .help-step-icon{
+    flex-shrink:0;
+    width:38px; height:38px;
+    border-radius:11px;
+    display:grid; place-items:center;
+    font-size:19px;
+    background:#fff;
+    border:1px solid var(--border-light);
+  }
+
+  .help-step-title{
+    font-weight:900;
+    font-size:14px;
+    color:var(--text-main);
+    margin-bottom:2px;
+  }
+
+  .help-step-text{
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--text-muted);
+    line-height:1.6;
+  }
+
+  /* ===== بنك لزق ===== */
+  @media (min-width: 721px){
+    .answers-col{
+      position:sticky;
+      top:20px;
+      align-self:start;
+      max-height:calc(100vh - 40px);
+      overflow-y:auto;
+    }
+    .answers-col::-webkit-scrollbar{ width:5px; }
+    .answers-col::-webkit-scrollbar-thumb{ background:var(--border-color); border-radius:99px; }
+  }
+
+  /* ===== الموبايل ===== */
+  @media (max-width:780px){
+    body{ padding:14px 10px 50px; }
+    .game-container{ padding:18px 14px 16px; border-radius:22px; }
+    .game-container::before{ height:4px; }
+
+    .hero-badge{ width:60px; height:60px; border-radius:18px; margin-bottom:8px; }
+    .hero-emoji{ font-size:32px; }
+    .hero-eyebrow{ font-size:10.5px; padding:3px 11px; }
+
+    .instructions-panel{ padding:12px; margin:12px 0; }
+    .steps{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:7px; }
+    .step{ padding:7px 8px; gap:6px; }
+    .step-icon{ width:26px; height:26px; font-size:14px; border-radius:7px; }
+    .step-text{ font-size:10.5px; }
+
+    .toolbar{ gap:6px; margin:5px 0 12px; }
+    .tool-btn{ padding:7px 12px; font-size:11.5px; }
+
+    .hud{
+      grid-template-columns:repeat(2, minmax(0,1fr));
+      gap:7px;
+      margin-bottom:10px;
+    }
+    .stat{ padding:7px 9px; gap:7px; border-radius:11px; }
+    .stat-icon{ width:28px; height:28px; font-size:14px; border-radius:8px; }
+    .stat-label{ font-size:9.5px; }
+    .stat-value{ font-size:14px; }
+
+    .board{ grid-template-columns:1fr; gap:12px; }
+    .answers-col{
+      order:-1;
+      position:static;
+      max-height:none;
+      padding:11px;
+      border-radius:18px;
+    }
+    .answer-bank{
+      min-height:auto;
+      max-height:180px;
+      overflow-y:auto;
+    }
+    .answer-bank::-webkit-scrollbar{ width:5px; }
+    .answer-bank::-webkit-scrollbar-thumb{ background:var(--border-color); border-radius:99px; }
+
+    .sentence-card{
+      min-height:68px;
+      padding:8px 10px;
+      gap:9px;
+      border-radius:14px;
+    }
+    .thumb{ width:48px; height:48px; font-size:26px; border-radius:12px; }
+    .sentence-text{ font-size:13.5px; gap:6px; }
+    .dropzone{ min-width:98px; min-height:36px; padding:2px 10px; }
+    .dropzone .chip-emoji{ width:22px; height:22px; font-size:14px; }
+
+    .chip-emoji{ width:32px; height:32px; font-size:18px; border-radius:9px; }
+    .answer-chip{ padding:5px 11px 5px 6px; gap:7px; border-radius:12px; font-size:14px; }
+
+    .sentence-card.matched::after{
+      width:22px; height:22px; font-size:12px;
+      top:-6px; left:-6px;
+    }
+
+    .modal-card{ padding:26px 18px 22px; border-radius:22px; }
+    .modal-card .trophy{ font-size:56px; }
+    .modal-card h2{ font-size:22px; }
+    .stars{ font-size:40px; }
+    .celebrate-msg{ font-size:13.5px; }
+    .help-step{ padding:10px 11px; gap:9px; }
+    .help-step-icon{ width:32px; height:32px; font-size:16px; }
+    .help-step-title{ font-size:13px; }
+    .help-step-text{ font-size:11.5px; }
+  }
+
+  @media (max-width:420px){
+    .stat{ padding:6px 8px; }
+    .stat-value{ font-size:13px; }
+    .sentence-card{ min-height:62px; gap:7px; padding:7px 8px; }
+    .thumb{ width:42px; height:42px; font-size:22px; border-radius:10px; }
+    .sentence-text{ font-size:12.5px; }
+    .dropzone{ min-width:88px; min-height:32px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- خلفية عائمة -->
+<div class="bg-decor" aria-hidden="true">
+  <span>✨</span><span>🌟</span><span>💫</span><span>🎨</span>
+  <span>⭐</span><span>🎯</span><span>💜</span><span>🌈</span>
+</div>
+<div class="blob b1" aria-hidden="true"></div>
+<div class="blob b2" aria-hidden="true"></div>
+
+<div class="game-container">
+  <header class="hero">
+    <div class="hero-badge">
+      <span class="hero-emoji">✍️</span>
+    </div>
+    <span class="hero-eyebrow">تحدي اسم الفاعل · المستوى ١</span>
+    <h1>لعبة الوصل</h1>
+    <p class="hero-subtitle">
+      اربط كل جملة بـ <b>اسم الفاعل</b> المناسب لها
+    </p>
+  </header>
+
+  <!-- تعليمات واضحة -->
+  <div class="instructions-panel">
+    <div class="instructions-title">كيف تلعب؟ — ٤ خطوات بسيطة</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-icon">👀</div>
+        <div class="step-text"><span class="step-num">١</span> اقرأ الجملة وانظر إلى الصورة</div>
+      </div>
+      <div class="step">
+        <div class="step-icon">🖼️</div>
+        <div class="step-text"><span class="step-num">٢</span> ابحث عن الإجابة التي تحمل نفس الصورة</div>
+      </div>
+      <div class="step">
+        <div class="step-icon">👆</div>
+        <div class="step-text"><span class="step-num">٣</span> اسحب الإجابة للفراغ، أو اضغطها ثم الفراغ</div>
+      </div>
+      <div class="step">
+        <div class="step-icon">⭐</div>
+        <div class="step-text"><span class="step-num">٤</span> اجمع النقاط واحصل على ٣ نجوم</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- شريط الأزرار المساعدة -->
+  <div class="toolbar">
+    <button class="tool-btn hint" id="hintBtn" type="button" title="اظهر لي إجابة واحدة">💡 تلميح <span style="opacity:.7;font-size:11px">(‎-٣٠)</span></button>
+    <button class="tool-btn" id="soundBtn" type="button" title="تشغيل/إيقاف الأصوات">🔊 الصوت</button>
+    <button class="tool-btn help" id="helpBtn" type="button" title="كيف ألعب؟">❓ كيف ألعب</button>
+    <button class="tool-btn" id="resetBtnTop" type="button" title="ابدأ من جديد">🔄 جديدة</button>
+  </div>
+
+  <!-- إحصائيات -->
+  <div class="hud">
+    <div class="stat" id="scoreBox">
+      <div class="stat-icon score">⭐</div>
+      <div class="stat-body">
+        <span class="stat-label">النقاط</span>
+        <span class="stat-value" id="score">0</span>
+      </div>
+    </div>
+    <div class="stat" id="streakBox">
+      <div class="stat-icon streak">🔥</div>
+      <div class="stat-body">
+        <span class="stat-label">السلسلة</span>
+        <span class="stat-value" id="streak">0</span>
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon matched">✅</div>
+      <div class="stat-body">
+        <span class="stat-label">الوصلات</span>
+        <span class="stat-value"><span id="matched">0</span>/<span id="total">10</span></span>
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon accuracy">🎯</div>
+      <div class="stat-body">
+        <span class="stat-label">الدقة</span>
+        <span class="stat-value" id="accuracy">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- اللوحة -->
+  <div class="board">
+    <div class="col sentences-col" id="sentencesCol">
+      <div class="col-head">
+        <div class="col-title">الجمل</div>
+      </div>
+    </div>
+
+    <div class="col answers-col">
+      <div class="col-head">
+        <div class="col-title">بنك الإجابات</div>
+        <button class="toggle-visual" id="toggleVisual" type="button">🖼️ الصور: تشغيل</button>
+      </div>
+      <div class="answer-bank" id="answerBank"></div>
+    </div>
+  </div>
+
+  <button class="btn-reset" id="resetBtn">🔄 إعادة اللعبة</button>
+</div>
+
+<div class="big-praise" id="bigPraise"></div>
+
+<!-- مودال الاحتفال -->
+<div class="modal-backdrop" id="celebration">
+  <div class="modal-card">
+    <span class="trophy" id="trophy">🏆</span>
+    <h2 id="celebrateTitle">أحسنت!</h2>
+    <div class="stars" id="stars">
+      <span>⭐</span><span>⭐</span><span>⭐</span>
+    </div>
+    <p class="celebrate-msg" id="celebrateMsg"></p>
+    <div class="final-stats">
+      <div class="final-stat">⭐ <span id="finalScore">0</span> نقطة</div>
+      <div class="final-stat">🎯 <span id="finalAccuracy">100%</span> دقة</div>
+    </div>
+    <button class="btn-primary" id="againBtn">العب مرة أخرى 🎮</button>
+  </div>
+</div>
+
+<!-- مودال كيف ألعب -->
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal-card">
+    <span class="trophy">🎮</span>
+    <h2>كيف ألعب؟</h2>
+    <div class="help-steps">
+      <div class="help-step">
+        <div class="help-step-icon">👀</div>
+        <div>
+          <div class="help-step-title">اقرأ الجملة</div>
+          <div class="help-step-text">في كل جملة يوجد فراغ، وانظر إلى الصورة بجانبها — إنها تساعدك.</div>
+        </div>
+      </div>
+      <div class="help-step">
+        <div class="help-step-icon">🖼️</div>
+        <div>
+          <div class="help-step-title">ابحث عن الإجابة المطابقة</div>
+          <div class="help-step-text">في بنك الإجابات، كل إجابة تحمل نفس صورة الجملة. هذه هي إشارتك!</div>
+        </div>
+      </div>
+      <div class="help-step">
+        <div class="help-step-icon">👆</div>
+        <div>
+          <div class="help-step-title">اسحب أو اضغط</div>
+          <div class="help-step-text">اسحب الإجابة إلى الفراغ مباشرة، أو اضغط على الإجابة ثم اضغط على الفراغ.</div>
+        </div>
+      </div>
+      <div class="help-step">
+        <div class="help-step-icon">💡</div>
+        <div>
+          <div class="help-step-title">استخدم التلميح</div>
+          <div class="help-step-text">زر 💡 التلميح يضيء لك زوجًا صحيحًا لفترة قصيرة، لكنه يخصم ٣٠ نقطة.</div>
+        </div>
+      </div>
+      <div class="help-step">
+        <div class="help-step-icon">⭐</div>
+        <div>
+          <div class="help-step-title">اجمع النجوم</div>
+          <div class="help-step-text">كل وصل صحيح = ١٠٠ نقطة. سلسلة نجاح تزيد النقاط. ٣ نجوم = صفر أخطاء!</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-primary" id="closeHelp">فهمت، هيا نلعب! 🚀</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1) البيانات
+   ========================================================= */
+const PAIRS = [
+  { id:'p1',  sentence:'____ يُنَظِّفُ الْأَكْوَابَ.',  word:'مُنَظِّف',  emoji:'🧽' },
+  { id:'p2',  sentence:'____ تَقْطِفُ الْأَزْهَارَ.',  word:'قَاطِفَة', emoji:'🌸' },
+  { id:'p3',  sentence:'____ يَكْتُبُ الدَّرْسَ.',     word:'كَاتِب',   emoji:'✍️' },
+  { id:'p4',  sentence:'____ يَطْبُخُ الطَّعَامَ.',     word:'طَابِخ',   emoji:'🍲' },
+  { id:'p5',  sentence:'____ يَلْعَبُ الْكُرَةَ.',     word:'لَاعِب',   emoji:'⚽' },
+  { id:'p6',  sentence:'____ يَرْسُمُ اللَّوْحَةَ.',   word:'رَاسِم',   emoji:'🎨' },
+  { id:'p7',  sentence:'____ يَقْرَأُ الْكِتَابَ.',    word:'قَارِئ',   emoji:'📚' },
+  { id:'p8',  sentence:'____ تَغْسِلُ الْمَلَابِسَ.',  word:'غَاسِلَة', emoji:'🧺' },
+  { id:'p9',  sentence:'____ يَسُوقُ السَّيَّارَةَ.',  word:'سَائِق',   emoji:'🚗' },
+  { id:'p10', sentence:'____ تَزْرَعُ الْوَرْدَ.',     word:'زَارِعَة', emoji:'🌱' }
+];
+
+const PRAISE = [
+  'أحسنتَ! 🌟','رائع جداً! 🎉','ممتاز! 💚','أنت بطل! 🏆',
+  'عبقري! ✨','مذهل! 🚀','إجابة صحيحة! 👏','مبدع! 🎊',
+  'عمل رائع! 💫','واصل التقدم! 🔥'
+];
+
+const ENCOURAGE = [
+  'حاول مرة أخرى 💪','قريب جداً! 🔎','فكّر قليلاً 🤔',
+  'لا بأس، جرّب من جديد 🌱','أنت تقدر! ✨'
+];
+
+/* =========================================================
+   2) عناصر
+   ========================================================= */
+const sentencesCol   = document.getElementById('sentencesCol');
+const answerBank     = document.getElementById('answerBank');
+const scoreEl        = document.getElementById('score');
+const scoreBox       = document.getElementById('scoreBox');
+const streakEl       = document.getElementById('streak');
+const streakBox      = document.getElementById('streakBox');
+const matchedEl      = document.getElementById('matched');
+const totalEl        = document.getElementById('total');
+const accuracyEl     = document.getElementById('accuracy');
+const progressBar    = document.getElementById('progressBar');
+const bigPraise      = document.getElementById('bigPraise');
+const celebration    = document.getElementById('celebration');
+const starsBox       = document.getElementById('stars');
+const celebrateMsg   = document.getElementById('celebrateMsg');
+const celebrateTitle = document.getElementById('celebrateTitle');
+const trophyEl       = document.getElementById('trophy');
+const finalScoreEl   = document.getElementById('finalScore');
+const finalAccuracyEl= document.getElementById('finalAccuracy');
+const againBtn       = document.getElementById('againBtn');
+const resetBtn       = document.getElementById('resetBtn');
+const resetBtnTop    = document.getElementById('resetBtnTop');
+const toggleVisual   = document.getElementById('toggleVisual');
+const hintBtn        = document.getElementById('hintBtn');
+const soundBtn       = document.getElementById('soundBtn');
+const helpBtn        = document.getElementById('helpBtn');
+const helpModal      = document.getElementById('helpModal');
+const closeHelp      = document.getElementById('closeHelp');
+
+/* =========================================================
+   3) الحالة
+   ========================================================= */
+let selectedChip  = null;
+let matchedCount  = 0;
+let score         = 0;
+let streak        = 0;
+let wrongCount    = 0;
+let attempts      = 0;
+let correctAttempts = 0;
+let showVisuals   = true;
+let soundOn       = true;
+
+/* =========================================================
+   4) الأصوات
+   ========================================================= */
+let audioCtx = null;
+function playTone(freq, dur, type='sine', vol=0.14, delay=0){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  }catch(e){}
+}
+function soundSelect(){ playTone(620, .09, 'sine', .09); }
+function soundCorrect(){
+  playTone(740, .12, 'sine', .14);
+  playTone(988, .14, 'sine', .14, .09);
+  playTone(1319, .2, 'sine', .12, .19);
+}
+function soundWrong(){ playTone(190, .22, 'sawtooth', .07); }
+function soundWin(){
+  [523,659,784,1047,1319].forEach((f,i)=> playTone(f,.22,'triangle',.13,i*.13));
+}
+function soundHint(){
+  playTone(880, .1, 'sine', .1);
+  playTone(1175, .12, 'sine', .1, .1);
+}
+
+/* =========================================================
+   5) أدوات
+   ========================================================= */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1; i>0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function showBigPraise(text, color='#0d9488'){ /* لون هادئ */
+  bigPraise.innerHTML = '';
+  const span = document.createElement('span');
+  span.textContent = text;
+  span.style.color = color;
+  bigPraise.appendChild(span);
+  setTimeout(()=> span.remove(), 1300);
+}
+
+function burstAt(x, y, n=22){
+  const emojis = ['⭐','✨','🎉','💜','🌟','🎊','💫'];
+  for(let i=0; i<n; i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const ang = Math.random()*Math.PI*2;
+    const dist = 80 + Math.random()*160;
+    p.style.setProperty('--dx', Math.cos(ang)*dist + 'px');
+    p.style.setProperty('--dy', Math.sin(ang)*dist + 'px');
+    p.style.left = x + 'px';
+    p.style.top  = y + 'px';
+    p.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    p.style.fontSize = (14 + Math.random()*18) + 'px';
+    document.body.appendChild(p);
+    setTimeout(()=> p.remove(), 1100);
+  }
+}
+
+function rainConfetti(count=90){
+  /* ألوان هادئة للكونفيتي */
+  const colors = ['#cbd5e1','#94a3b8','#99f6e4','#c7d2fe','#fcd34d','#fca5a5'];
+  for(let i=0; i<count; i++){
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random()*100 + 'vw';
+    c.style.background = colors[Math.floor(Math.random()*colors.length)];
+    c.style.animationDelay = (Math.random()*.9) + 's';
+    c.style.animationDuration = (2 + Math.random()*1.5) + 's';
+    c.style.width = (7 + Math.random()*9) + 'px';
+    c.style.height = (10 + Math.random()*11) + 'px';
+    document.body.appendChild(c);
+    setTimeout(()=> c.remove(), 4400);
+  }
+}
+
+function pop(el){
+  el.classList.add('pop');
+  setTimeout(()=> el.classList.remove('pop'), 380);
+}
+
+/* =========================================================
+   6) بناء اللعبة
+   ========================================================= */
+function buildGame(){
+  sentencesCol.innerHTML = '<div class="col-head"><div class="col-title">الجمل</div></div>';
+  answerBank.innerHTML = '';
+
+  shuffle(PAIRS).forEach(p => {
+    const sentenceHTML = p.sentence.replace(
+      '____',
+      `<span class="dropzone" data-id="${p.id}" data-word="${p.word}"
+             role="button" tabindex="0" aria-label="فراغ للإجابة">......</span>`
+    );
+
+    const card = document.createElement('div');
+    card.className = 'sentence-card';
+    card.dataset.id = p.id;
+    card.innerHTML = `
+      <div class="thumb">${p.emoji}</div>
+      <div class="sentence-text">${sentenceHTML}</div>
+    `;
+    sentencesCol.appendChild(card);
+  });
+
+  shuffle(PAIRS).forEach(p => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'answer-chip';
+    chip.draggable = true;
+    chip.dataset.id = p.id;
+    chip.dataset.word = p.word;
+    chip.innerHTML = `
+      <span class="chip-emoji" aria-hidden="true">${p.emoji}</span>
+      <span class="chip-word">${p.word}</span>
+    `;
+    chip.setAttribute('aria-label', `${p.word} — ${p.emoji}`);
+    answerBank.appendChild(chip);
+  });
+
+  answerBank.classList.toggle('hide-emoji', !showVisuals);
+  updateToggle();
+  updateHUD();
+  updateHintBtnState();
+}
+
+/* =========================================================
+   7) زر الصور
+   ========================================================= */
+function updateToggle(){
+  toggleVisual.textContent = showVisuals ? '🖼️ الصور: تشغيل' : '🖼️ الصور: إيقاف';
+  toggleVisual.classList.toggle('off', !showVisuals);
+}
+
+toggleVisual.addEventListener('click', () => {
+  showVisuals = !showVisuals;
+  answerBank.classList.toggle('hide-emoji', !showVisuals);
+  updateToggle();
+  soundSelect();
+});
+
+/* =========================================================
+   8) زر الصوت
+   ========================================================= */
+soundBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  soundBtn.classList.toggle('off', !soundOn);
+  soundBtn.innerHTML = soundOn ? '🔊 الصوت' : '🔇 مكتوم';
+  if(soundOn) soundSelect();
+});
+
+/* =========================================================
+   9) زر التلميح
+   ========================================================= */
+function updateHintBtnState(){
+  const unmatched = document.querySelectorAll('.sentence-card:not(.matched)');
+  const canUse = matchedCount < PAIRS.length;
+  hintBtn.disabled = !canUse;
+  hintBtn.style.opacity = canUse ? '1' : '.45';
+}
+
+hintBtn.addEventListener('click', () => {
+  const cards = [...document.querySelectorAll('.sentence-card:not(.matched)')];
+  if(cards.length === 0) return;
+
+  const card = cards[Math.floor(Math.random() * cards.length)];
+  const zone = card.querySelector('.dropzone');
+  const chip = answerBank.querySelector(`.answer-chip[data-id="${card.dataset.id}"]`);
+
+  if(!zone || !chip || chip.classList.contains('used')) return;
+
+  card.classList.add('hinted');
+  chip.classList.add('hinted');
+  soundHint();
+
+  score = Math.max(0, score - 30);
+  updateHUD();
+  pop(scoreBox);
+
+  showBigPraise('هذه هي الإجابة! ✨', '#f59e0b');
+
+  setTimeout(() => {
+    card.classList.remove('hinted');
+    chip.classList.remove('hinted');
+  }, 3000);
+});
+
+/* =========================================================
+   10) HUD
+   ========================================================= */
+function updateHUD(){
+  scoreEl.textContent  = score;
+  streakEl.textContent = streak;
+  matchedEl.textContent = matchedCount;
+  totalEl.textContent   = PAIRS.length;
+
+  const accuracy = attempts ? Math.round((correctAttempts/attempts)*100) : 100;
+  accuracyEl.textContent = accuracy + '%';
+
+  progressBar.style.width = (matchedCount / PAIRS.length * 100) + '%';
+  updateHintBtnState();
+}
+
+/* =========================================================
+   11) اختيار
+   ========================================================= */
+function selectChip(chip){
+  if(!chip || chip.classList.contains('used')) return;
+
+  if(selectedChip === chip){
+    chip.classList.remove('selected');
+    selectedChip = null;
+    soundSelect();
+    return;
+  }
+
+  if(selectedChip) selectedChip.classList.remove('selected');
+  selectedChip = chip;
+  chip.classList.add('selected');
+  soundSelect();
+}
+
+/* =========================================================
+   12) محاولة وصل
+   ========================================================= */
+function tryMatch(zone, chip){
+  if(!zone || zone.classList.contains('filled')) return;
+  if(!chip || chip.classList.contains('used')) return;
+
+  attempts++;
+
+  if(chip.dataset.id === zone.dataset.id){
+    correctAttempts++;
+    handleCorrect(zone, chip);
+  } else {
+    wrongCount++;
+    handleWrong(zone, chip);
+  }
+
+  updateHUD();
+}
+
+function handleCorrect(zone, chip){
+  const card = zone.closest('.sentence-card');
+  const emoji = chip.querySelector('.chip-emoji')?.textContent || '';
+
+  zone.innerHTML = `<span class="chip-emoji">${emoji}</span><span>${chip.dataset.word}</span>`;
+  zone.classList.add('filled');
+  card.classList.add('matched');
+
+  chip.classList.add('used');
+  chip.classList.remove('selected');
+  chip.draggable = false;
+
+  if(selectedChip === chip) selectedChip = null;
+
+  matchedCount++;
+  streak++;
+  score += 100 + Math.max(0, streak - 1) * 10;
+
+  showBigPraise(PRAISE[Math.floor(Math.random()*PRAISE.length)], '#0d9488');
+  soundCorrect();
+
+  const rect = zone.getBoundingClientRect();
+  burstAt(rect.left + rect.width/2, rect.top + rect.height/2, 24);
+
+  pop(scoreBox);
+  if(streak >= 2) pop(streakBox);
+
+  if(matchedCount === PAIRS.length){
+    setTimeout(showCelebration, 850);
+  }
+}
+
+function handleWrong(zone, chip){
+  const card = zone.closest('.sentence-card');
+
+  zone.classList.add('wrong');
+  card.classList.add('wrong');
+  chip.classList.add('wrong');
+
+  streak = 0;
+  soundWrong();
+  showBigPraise(ENCOURAGE[Math.floor(Math.random()*ENCOURAGE.length)], '#ef4444');
+
+  setTimeout(() => {
+    zone.classList.remove('wrong');
+    card.classList.remove('wrong');
+    chip.classList.remove('wrong');
+  }, 540);
+}
+
+/* =========================================================
+   13) احتفال
+   ========================================================= */
+function showCelebration(){
+  let stars = 1;
+  if(wrongCount === 0) stars = 3;
+  else if(wrongCount <= 3) stars = 2;
+
+  const starEls = starsBox.querySelectorAll('span');
+  starEls.forEach(s => s.classList.remove('on'));
+
+  for(let i=0; i<stars; i++){
+    setTimeout(() => starEls[i].classList.add('on'), 240*(i+1));
+  }
+
+  if(stars === 3){
+    trophyEl.textContent = '🏆';
+    celebrateTitle.textContent = 'أنت بطل حقيقي!';
+    celebrateMsg.textContent = 'ما شاء الله! كل الإجابات صحيحة من أول مرة. أنت تتقن اسم الفاعل تماماً. 🎉';
+  } else if(stars === 2){
+    trophyEl.textContent = '🥇';
+    celebrateTitle.textContent = 'عمل رائع جداً!';
+    celebrateMsg.textContent = 'أحسنت! أخطأت في محاولات قليلة فقط، وأنت على الطريق الصحيح للإتقان. 💪';
+  } else {
+    trophyEl.textContent = '🌱';
+    celebrateTitle.textContent = 'أحسنت المحاولة!';
+    celebrateMsg.textContent = 'كل محاولة تجعلك أفضل. راجع اسم الفاعل وحاول مرة أخرى، ستنجح بالتأكيد! 🌟';
+  }
+
+  const accuracy = attempts ? Math.round((correctAttempts/attempts)*100) : 100;
+  finalScoreEl.textContent = score;
+  finalAccuracyEl.textContent = accuracy + '%';
+
+  celebration.classList.add('show');
+  soundWin();
+  rainConfetti(130);
+  setTimeout(() => rainConfetti(80), 900);
+}
+
+/* =========================================================
+   14) إعادة
+   ========================================================= */
+function resetGame(){
+  selectedChip = null;
+  matchedCount = 0;
+  score = 0;
+  streak = 0;
+  wrongCount = 0;
+  attempts = 0;
+  correctAttempts = 0;
+
+  celebration.classList.remove('show');
+  helpModal.classList.remove('show');
+  bigPraise.innerHTML = '';
+  document.querySelectorAll('.confetti,.particle').forEach(el => el.remove());
+
+  starsBox.querySelectorAll('span').forEach(s => s.classList.remove('on'));
+
+  buildGame();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* =========================================================
+   15) سحب وإفلات
+   ========================================================= */
+answerBank.addEventListener('dragstart', e => {
+  const chip = e.target.closest('.answer-chip');
+  if(!chip || chip.classList.contains('used')){ e.preventDefault(); return; }
+  selectedChip = chip;
+  chip.classList.add('dragging');
+  e.dataTransfer.setData('text/plain', chip.dataset.id);
+  e.dataTransfer.effectAllowed = 'move';
+});
+
+answerBank.addEventListener('dragend', e => {
+  const chip = e.target.closest('.answer-chip');
+  if(chip) chip.classList.remove('dragging');
+});
+
+sentencesCol.addEventListener('dragover', e => {
+  const zone = e.target.closest('.dropzone');
+  if(zone && !zone.classList.contains('filled')){
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    zone.classList.add('drag-over');
+  }
+});
+
+sentencesCol.addEventListener('dragleave', e => {
+  const zone = e.target.closest('.dropzone');
+  if(zone) zone.classList.remove('drag-over');
+});
+
+sentencesCol.addEventListener('drop', e => {
+  const zone = e.target.closest('.dropzone');
+  if(!zone) return;
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  const id = e.dataTransfer.getData('text/plain');
+  const chip = answerBank.querySelector(`.answer-chip[data-id="${id}"]`);
+  if(chip) tryMatch(zone, chip);
+});
+
+/* =========================================================
+   16) ضغط
+   ========================================================= */
+answerBank.addEventListener('click', e => {
+  const chip = e.target.closest('.answer-chip');
+  if(!chip || chip.classList.contains('used')) return;
+  selectChip(chip);
+});
+
+sentencesCol.addEventListener('click', e => {
+  const zone = e.target.closest('.dropzone');
+  if(!zone || zone.classList.contains('filled')) return;
+
+  if(!selectedChip){
+    showBigPraise('اختر إجابة من البنك أولاً 👆', '#f59e0b');
+    soundWrong();
+    return;
+  }
+
+  tryMatch(zone, selectedChip);
+});
+
+sentencesCol.addEventListener('keydown', e => {
+  if(e.key === 'Enter' || e.key === ' '){
+    const zone = e.target.closest('.dropzone');
+    if(zone){ e.preventDefault(); zone.click(); }
+  }
+});
+
+/* =========================================================
+   17) أزرار المودال والإعادة
+   ========================================================= */
+resetBtn.addEventListener('click', resetGame);
+resetBtnTop.addEventListener('click', resetGame);
+againBtn.addEventListener('click', resetGame);
+
+helpBtn.addEventListener('click', () => helpModal.classList.add('show'));
+closeHelp.addEventListener('click', () => helpModal.classList.remove('show'));
+helpModal.addEventListener('click', e => {
+  if(e.target === helpModal) helpModal.classList.remove('show');
+});
+celebration.addEventListener('click', e => {
+  if(e.target === celebration) celebration.classList.remove('show');
+});
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    helpModal.classList.remove('show');
+    celebration.classList.remove('show');
+  }
+});
+
+/* =========================================================
+   18) بدء
+   ========================================================= */
+buildGame();
+</script>
+</body>
+</html>
